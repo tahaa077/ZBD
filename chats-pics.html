@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Document</title>
+  <style>
+    /* Curved animated pink lines in background */
+    body::before {
+      content:"";
+      position: fixed;
+      top:0; left:0; width:100%; height:100%;
+      background: radial-gradient(circle at top left,#ff2d55 0%,transparent 40%),
+                  radial-gradient(circle at bottom right,#ff2d55 0%,transparent 40%);
+      z-index:0;
+      pointer-events:none;
+      mask-image: repeating-linear-gradient(135deg, #ffffff 0 3px, transparent 3px 20px);
+      -webkit-mask-image: repeating-linear-gradient(135deg, #ffffff 0 3px, transparent 3px 20px);
+      opacity: 0.15;
+      animation: waveMove 12s linear infinite;
+      filter: blur(1px);
+    }
+
+    @keyframes waveMove {
+      0% { transform: translateX(0) translateY(0); }
+      50% { transform: translateX(20px) translateY(-10px); }
+      100% { transform: translateX(0) translateY(0); }
+    }
+    
+    @font-face {
+      font-family: 'Pacifico';
+      src: url('fonts/Pacifico-Regular.ttf') format('truetype');
+      font-weight: normal;
+      font-style: normal;
+    }
+
+    /* Falling hearts */
+    .heart {
+      position: fixed;
+      top: -10px;
+      font-size: 32px;
+      color: #ff2d55;
+      opacity: 0.95;
+      animation: fall linear forwards;
+      z-index: 0;
+    }
+
+    @keyframes fall {
+      to { transform: translateY(110vh); opacity: 0; }
+    }
+
+    /* Centered card */
+    .card {
+      position: relative;
+      z-index: 1;                     /* above hearts */
+      max-width: 270px;
+      margin: 15% auto;                /* center horizontally + some top space */
+      padding: 20px 25px;
+      background: #ffffffdd;           /* semi-transparent white */
+      border-radius: 16px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.25);
+      border:2px solid #ff2d55;       /* 🎁 boundary line */
+      text-align: center;
+    }
+
+    h3 {
+      margin: 10;
+      color: #ff2d55;
+      font-family: 'Pacifico', cursive;
+      text-shadow: 0 3px 8px #0000005e;
+      font-size: 1.4rem;
+    }
+
+    .chats {
+      color: #ff2d53ce;
+      
+
+    }
+    .chats:hover {
+      text-decoration: underline;
+    }
+
+    /* Pink button like black-box example */
+.pink-button {
+  background-color: #ff2d55;
+  color: white;
+  border: none;
+  padding: 12px 25px;
+  border-radius: 10px;
+  font-size: 1.2rem;
+  cursor: pointer;
+  box-shadow: 0 4px 8px #ff2d55;
+  margin-top: 20px;
+  font-family: 'Pacifico', cursive;
+  transition: transform 0.2s, background-color 0.3s;
+}
+.pink-button:hover {
+  background-color: #ff4d75;
+  transform: scale(1.05);
+}
+
+audio.custom-player {
+  background-color: #ffe6ed; /* light pink background */
+  border: 2px solid #ff2d55;
+  border-radius: 12px;
+  padding: 4px;
+}
+
+audio::-webkit-media-controls-panel {
+  background-color: #ff2d55;   /* pink panel background */
+}
+
+audio::-webkit-media-controls-play-button,
+audio::-webkit-media-controls-volume-slider,
+audio::-webkit-media-controls-timeline {
+  filter: hue-rotate(310deg) brightness(1.1);
+}
+
+  </style>
+</head>
+<body>
+   
+    <audio id="bg-music" autoplay loop>
+  <source src="audio/Happy_birthday_to_you_MIDI(chosic.com).mp3" type="audio/mpeg">
+  Your browser does not support the audio element.
+  </audio>
+
+  <!-- Card wrapping heading and link -->
+  <div class="card">
+    <h3>Our all chats on insta 💌: <a class="chats" href="">Chats link 👈🏻</a></h3><br><br>
+    <h3>Your all pictures that I have 📷:<a class="chats" href="pics-collection.html">Pics Collection 👈🏻</a></h3>
+    <h3>Some Voice Message: 🎤<audio controls class="custom-player" id="card-player" style="width:100%;margin-top:15px;">
+  <source src="audio/Recording.mp3" type="audio/mpeg">
+  Your browser does not support the audio element.
+</audio></h3>
+
+    <!-- Pink button added below links -->
+  <button class="pink-button" onclick="window.location.href='index.html'">
+   If u don't want to see any of them then Click to Next Heart
+  </button>
+  </div>
+
+  <!-- Falling hearts container -->
+  <div id="heartsContainer"></div>
+
+  <script>
+    // Generate falling hearts
+    function createHeart() {
+      const heart = document.createElement('div');
+      heart.className = 'heart';
+      heart.textContent = '❤';
+      heart.style.left = Math.random() * 100 + 'vw';
+      heart.style.fontSize = (20 + Math.random() * 30) + 'px';
+      heart.style.animationDuration = (3 + Math.random() * 5) + 's';
+      document.getElementById('heartsContainer').appendChild(heart);
+      setTimeout(() => heart.remove(), 8000);
+    }
+    setInterval(createHeart, 300);
+
+     window.addEventListener('DOMContentLoaded', () => {
+  const music = document.getElementById('bg-music');
+  music.volume = 0.7;
+  // Play audio on page load
+  music.play().catch(() => {
+    // Agar autoplay block ho jaye, click se start
+    console.log('Autoplay blocked, play after user interaction');
+  });
+});
+const music = document.getElementById('bg-music');
+
+const bgMusic = document.getElementById('bg-music');
+const player  = document.getElementById('card-player');
+
+// when the card player starts, fade background down
+player.addEventListener('play', () => {
+  fadeVolume(bgMusic, 0.2, 500);   // target volume 0.2 over 0.5s
+});
+
+// when the card player pauses or ends, bring background back up
+['pause','ended'].forEach(evt =>
+  player.addEventListener(evt, () => {
+    fadeVolume(bgMusic, 0.7, 500); // back to 0.7
+  })
+);
+
+// simple fade helper
+function fadeVolume(audioEl, target, duration) {
+  const step = 50; // ms
+  const diff = target - audioEl.volume;
+  const change = diff / (duration / step);
+  const fade = setInterval(() => {
+    let v = audioEl.volume + change;
+    if ((change > 0 && v >= target) || (change < 0 && v <= target)) {
+      v = target;
+      clearInterval(fade);
+    }
+    audioEl.volume = Math.max(0, Math.min(1, v));
+  }, step);
+}
+
+  </script>
+</body>
+</html>

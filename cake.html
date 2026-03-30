@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Cake Cutting — Birthday Edition</title>
+  <style>
+    /* ---------- Background + body layout ---------- */
+    :root{--bg:#fff8f0;--card:#fffefecb;}
+    *{box-sizing:border-box;margin:0;padding:0}
+    html,body{
+      height:100%;
+      width:100%;
+      font-family:system-ui,Segoe UI,Roboto,'Helvetica Neue',Arial;
+      background:linear-gradient(180deg,#ffffff 0%, #ffffff 100%);
+      /* Center all children (title + cake box) vertically & horizontally */
+      display:flex;
+      flex-direction:column;
+      justify-content:flex-start;
+      align-items:center;
+      overflow-x:hidden;
+      position:relative;
+       gap:0px;
+    }
+
+    /* faint moving diagonal lines behind everything */
+    body::before{
+      content:"";
+      position:fixed;
+      top:0; left:0; width:100%; height:100%;
+      background:
+        radial-gradient(circle at top left,#ff2d55 0%,transparent 40%),
+        radial-gradient(circle at bottom right,#ff2d55 0%,transparent 40%);
+      mask-image:repeating-linear-gradient(135deg,#ffffff 0 3px,transparent 3px 20px);
+      -webkit-mask-image:repeating-linear-gradient(135deg,#ffffff 0 3px,transparent 3px 20px);
+      opacity:.15;
+      animation:waveMove 12s linear infinite;
+      filter:blur(1px);
+      pointer-events:none;
+      z-index:0;
+    }
+    @keyframes waveMove{
+      0%{transform:translateX(0) translateY(0);}
+      50%{transform:translateX(20px) translateY(-10px);}
+      100%{transform:translateX(0) translateY(0);}
+    }
+
+    /* ---------- Falling hearts ---------- */
+    .heart{
+      position:fixed;
+      top:-10px;
+      font-size:32px;
+      color:#ff2d55;
+      opacity:.95;
+      animation:fall linear forwards;
+      z-index:0;
+    }
+    @keyframes fall{
+      to{transform:translateY(110vh);opacity:0;}
+    }
+
+    /* ---------- Heading ---------- */
+    @font-face{
+      font-family:'Pacifico';
+      src:url('fonts/Pacifico-Regular.ttf') format('truetype');
+      font-weight:normal;
+      font-style:normal;
+    }
+    h1.birthday-title{
+      font-family:'Pacifico',cursive;
+      font-size:11vw;
+      color:#ffffff;
+ text-shadow: 0 3px 8px #ff2d55;
+      margin-bottom:20px;
+      text-align:center;
+      z-index:1;
+    }
+
+    /* ---------- Cake card ---------- */
+    .stage{
+      width:100%;
+      max-width:520px;
+      aspect-ratio:3/4;
+      position:relative;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:20px;
+      z-index:1;
+    }
+    .card{
+      width:100%;
+      height:100%;
+      background:var(--card);
+      border-radius:18px;
+      box-shadow:0 8px 30px rgba(20,20,20,0.12);
+      border:2px solid #ff2d55;       /* 🎁 boundary line */
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      position:relative;
+      overflow:hidden;
+    }
+
+    .cake-wrap{
+      position:relative;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      width:88%;
+      max-width:420px;
+      height:50vh;
+    }
+    .cake{
+      width:100%;
+      height:auto;
+      display:block;
+      user-select:none;
+      -webkit-user-drag:none;
+      position:absolute;
+      left:0;
+      top:0;
+      opacity:0;
+      transition:opacity 0.4s ease;
+    }
+    .cake.active{opacity:1;}
+
+    .knife{
+      position:absolute;
+      z-index:9999;
+      width:35vw;
+      max-width:100px;
+      touch-action:none;
+      user-select:none;
+      -webkit-user-drag:none;
+      cursor:grab;
+    }
+    .knife.dragging{cursor:grabbing;}
+
+    .hint{
+      position:absolute;
+      bottom:12px;
+      left:50%;
+      transform:translateX(-50%);
+      font-size:14px;
+      color:#ff2d55;
+      background:rgba(255,255,255,0.6);
+      padding:6px 10px;
+      border-radius:999px;
+    }
+
+ .pink-button {
+      background-color: #ff2d55;
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 10px;
+      font-size: 1.2rem;
+      cursor: pointer;
+      box-shadow: 0 4px 8px #ff2d55;
+      margin-top: 10px;
+      font-family: 'Pacifico', cursive;
+    }
+  </style>
+</head>
+<body>
+  <!-- container for falling hearts -->
+  <div id="heartsContainer"></div>
+
+  <!-- Centered heading -->
+  <h1 class="birthday-title">Happy Birthday Dear Taha</h1>
+
+  <!-- Cake & knife box -->
+  <div class="stage">
+    <div class="card" id="card">
+      <div class="cake-wrap" id="cakeWrap">
+        <img class="cake active" src="images/cake1.png" alt="Cake" />
+        <img class="cake" src="images/cake2.png" alt="Cake after cut1" />
+        <img class="cake" src="images/cake3.png" alt="Cake after cut2" />
+      </div>
+      <img id="knife" class="knife" src="images/knife.png" alt="Knife" style="left:6%;top:10%;" />
+      <div class="hint">*Drag the knife on cake to cut it and scroll down to next heart</div>
+    </div>
+  </div>
+  
+    <!-- Pink button -->
+    <button onclick="window.location.href='index.html'" class="pink-button">
+      Click to Next Heart
+    </button>
+
+  <audio id="cakeCutAudio" src="audio/Recording.mp3"></audio>
+
+  <audio id="bgMusic" autoplay loop>
+    <source src="audio/Happy_birthday_to_you_MIDI(chosic.com).mp3" type="audio/mpeg">
+    Your browser does not support the audio element.
+  </audio>
+  <script>
+    /* ------- Falling hearts -------- */
+    function createHeart(){
+      const heart=document.createElement('div');
+      heart.className='heart';
+      heart.textContent='❤';
+      heart.style.left=Math.random()*100+'vw';
+      heart.style.fontSize=(20+Math.random()*40)+'px';
+      heart.style.animationDuration=(3+Math.random()*5)+'s';
+      document.getElementById('heartsContainer').appendChild(heart);
+      setTimeout(()=>heart.remove(),8000);
+    }
+    setInterval(createHeart,300);
+
+    /* ------- Cake cutting logic -------- */
+    (function(){
+      const knife=document.getElementById('knife');
+      const card=document.getElementById('card');
+      const cakeFrames=Array.from(document.querySelectorAll('.cake'));
+
+      let dragging=false;
+      let offsetX=0,offsetY=0;
+      let prevKnifeX=null;
+      let centerX=null;
+      let animationPlayed=false;
+
+      function updateCenterX(){
+        const c=document.getElementById('cakeWrap').getBoundingClientRect();
+        centerX=c.left+c.width/2;
+      }
+      window.addEventListener('resize',updateCenterX);
+      updateCenterX();
+
+      function playFullAnimation(){
+        if(animationPlayed) return;
+        animationPlayed=true;
+        let delay=0;
+        for(let i=1;i<cakeFrames.length;i++){
+          setTimeout(()=>{
+            cakeFrames[i-1].classList.remove('active');
+            cakeFrames[i].classList.add('active');
+          },delay);
+          delay+=500;
+        }
+      }
+
+      function onPointerDown(e){
+        e.preventDefault();
+        dragging=true;
+        knife.classList.add('dragging');
+        const kb=knife.getBoundingClientRect();
+        const clientX=e.clientX ?? (e.touches?e.touches[0].clientX:0);
+        const clientY=e.clientY ?? (e.touches?e.touches[0].clientY:0);
+        offsetX=clientX-kb.left;
+        offsetY=clientY-kb.top;
+        prevKnifeX=clientX;
+        try{knife.setPointerCapture&&knife.setPointerCapture(e.pointerId);}catch(err){}
+      }
+
+      function onPointerMove(e){
+        if(!dragging) return;
+        e.preventDefault();
+        const clientX=e.clientX ?? (e.touches?e.touches[0].clientX:0);
+        const clientY=e.clientY ?? (e.touches?e.touches[0].clientY:0);
+
+        const cardRect=card.getBoundingClientRect();
+        const k=knife.getBoundingClientRect();
+        let nx=clientX-offsetX;
+        let ny=clientY-offsetY;
+
+        nx=Math.max(cardRect.left-20,Math.min(nx,cardRect.right-k.width+20));
+        ny=Math.max(cardRect.top-20,Math.min(ny,cardRect.bottom-k.height+20));
+
+        knife.style.left=(nx-cardRect.left)/cardRect.width*100+'%';
+        knife.style.top=(ny-cardRect.top)/cardRect.height*100+'%';
+
+        updateCenterX();
+        if(prevKnifeX!==null && centerX!==null){
+          if(((prevKnifeX<centerX && clientX>centerX) || (prevKnifeX>centerX && clientX<centerX))){
+            playFullAnimation();
+          }
+        }
+        prevKnifeX=clientX;
+      }
+
+      function onPointerUp(e){
+        dragging=false;
+        knife.classList.remove('dragging');
+        prevKnifeX=null;
+        try{knife.releasePointerCapture&&knife.releasePointerCapture(e.pointerId);}catch(err){}
+      }
+
+      knife.addEventListener('pointerdown',onPointerDown,{passive:false});
+      window.addEventListener('pointermove',onPointerMove,{passive:false});
+      window.addEventListener('pointerup',onPointerUp);
+      knife.addEventListener('touchstart',onPointerDown,{passive:false});
+      window.addEventListener('touchmove',onPointerMove,{passive:false});
+      window.addEventListener('touchend',onPointerUp);
+      window.addEventListener('touchmove',e=>{if(dragging) e.preventDefault();},{passive:false});
+    })();
+    //  Play audio on user interaction if blocked
+    const audioElement = document.querySelector('audio');
+    function playAudio() {
+      audioElement.play();
+      window.removeEventListener('click', playAudio);
+      window.removeEventListener('touchstart', playAudio);
+    }
+    window.addEventListener('click', playAudio);
+    window.addEventListener('touchstart', playAudio);
+
+    function playFullAnimation(){
+  if(animationPlayed) return;
+  animationPlayed = true;
+  window.playCakeCut(); // triggers cake sound and dims bg via listeners
+
+  // ✅ Play audio once
+  const audio = document.getElementById('cakeCutAudio');
+  audio.play();
+
+  let delay = 0;
+  for(let i = 1; i < cakeFrames.length; i++){
+    setTimeout(()=>{
+      cakeFrames[i-1].classList.remove('active');
+      cakeFrames[i].classList.add('active');
+    }, delay);
+    delay += 500;
+  }
+}
+
+
+document.addEventListener("DOMContentLoaded", () => {
+  const bgMusic = document.getElementById("bgMusic");
+  const cakeCutAudio = document.getElementById("cakeCutAudio");
+
+  // ----- volume values you can tweak -----
+  const NORMAL_VOLUME = 1;  // background normal (0..1)
+  const DIM_VOLUME    = 0.20;  // background while cut plays (0.18-0.3 recommended)
+  const FADE_DURATION = 700;   // ms fade up/down
+
+  // initialize volumes
+  if (bgMusic) bgMusic.volume = NORMAL_VOLUME;
+  if (cakeCutAudio) cakeCutAudio.volume = 0.95;
+
+  // ----- fade helper (clears previous fades) -----
+  function fadeVolume(audioEl, target, duration = FADE_DURATION) {
+    if (!audioEl) return;
+    if (audioEl._fadeInterval) { clearInterval(audioEl._fadeInterval); audioEl._fadeInterval = null; }
+    const start = Number(audioEl.volume);
+    const diff = target - start;
+    if (Math.abs(diff) < 0.005) { audioEl.volume = target; return; }
+
+    const stepTime = 40; // ms
+    const steps = Math.max(1, Math.round(duration / stepTime));
+    const stepAmount = diff / steps;
+    let step = 0;
+
+    audioEl._fadeInterval = setInterval(() => {
+      step++;
+      let newVol = audioEl.volume + stepAmount;
+      newVol = Math.max(0, Math.min(1, newVol));
+      audioEl.volume = Number(newVol.toFixed(3));
+      if (step >= steps) {
+        audioEl.volume = target;
+        clearInterval(audioEl._fadeInterval);
+        audioEl._fadeInterval = null;
+      }
+    }, stepTime);
+  }
+
+  // ----- dim & restore bg music when cake-cut sound plays ----- 
+  if (cakeCutAudio) {
+    cakeCutAudio.addEventListener("play", () => fadeVolume(bgMusic, DIM_VOLUME, 400));
+    cakeCutAudio.addEventListener("ended", () => fadeVolume(bgMusic, NORMAL_VOLUME, 700));
+    // in case sound is paused/stopped mid-play, also restore
+    cakeCutAudio.addEventListener("pause", () => fadeVolume(bgMusic, NORMAL_VOLUME, 400));
+  }
+
+  // ----- mobile autoplay unlock: play bgMusic on first gesture -----
+  function unlockAudio() {
+    if (bgMusic) bgMusic.play().catch(()=>{});
+    window.removeEventListener("click", unlockAudio);
+    window.removeEventListener("touchstart", unlockAudio);
+  }
+  window.addEventListener("click", unlockAudio, { once: true });
+  window.addEventListener("touchstart", unlockAudio, { once: true });
+
+  // ----- global function to play cake cut sound from your code -----
+  window.playCakeCut = function() {
+    if (!cakeCutAudio) return;
+    cakeCutAudio.currentTime = 0;
+    cakeCutAudio.play().catch(()=>{ /* ignore play rejection */ });
+  };
+
+}); // DOMContentLoaded
+</script>
+
+
+  </script>
+</body>
+</html>
